@@ -1,0 +1,8 @@
+*.exe
+*.dcu
+*.db
+*.csv
+*.local
+__history/
+Win32/
+Win64/
