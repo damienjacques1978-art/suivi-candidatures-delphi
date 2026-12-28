@@ -3,121 +3,126 @@ object Form1: TForm1
   Top = 0
   Caption = 'Form1'
   ClientHeight = 441
-  ClientWidth = 1095
+  ClientWidth = 624
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -12
   Font.Name = 'Segoe UI'
   Font.Style = []
-  OnClose = FormClose
   OnShow = FormShow
   TextHeight = 15
   object Label1: TLabel
-    Left = 32
-    Top = 8
-    Width = 34
-    Height = 15
-    Caption = 'Label1'
-  end
-  object Label2: TLabel
-    Left = 32
-    Top = 61
-    Width = 29
-    Height = 15
-    Caption = 'Poste'
-  end
-  object Label3: TLabel
-    Left = 32
-    Top = 87
-    Width = 66
-    Height = 15
-    Caption = 'Date d'#39'envoi'
-  end
-  object Label4: TLabel
-    Left = 32
-    Top = 29
+    Left = 8
+    Top = 12
     Width = 62
     Height = 15
     Caption = 'Compagnie'
   end
-  object Label5: TLabel
-    Left = 32
-    Top = 119
+  object Label2: TLabel
+    Left = 8
+    Top = 41
     Width = 32
     Height = 15
-    Caption = 'Status'
+    Caption = 'Poste:'
   end
-  object Button1: TButton
-    Left = 437
-    Top = 27
-    Width = 75
-    Height = 21
-    Caption = 'Supprimer'
+  object Label3: TLabel
+    Left = 8
+    Top = 64
+    Width = 27
+    Height = 15
+    Caption = 'Date:'
+  end
+  object Label4: TLabel
+    Left = 8
+    Top = 96
+    Width = 31
+    Height = 15
+    Caption = 'Statut'
+  end
+  object SgPostes: TStringGrid
+    Left = 0
+    Top = 161
+    Width = 624
+    Height = 280
+    Align = alBottom
+    ColCount = 4
+    FixedCols = 0
+    RowCount = 6
+    FixedRows = 0
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRangeSelect, goRowSizing, goColSizing, goColMoving, goEditing, goRowSelect, goFixedRowDefAlign]
     TabOrder = 0
-    OnClick = BtnSupprimerClick
   end
-  object EdtCompagnie: TEdit
-    Left = 120
-    Top = 29
+  object TCompany: TEdit
+    Left = 76
+    Top = 8
     Width = 121
     Height = 23
     TabOrder = 1
-    Text = 'EdtCompagnie'
+    Text = 'TCompany'
   end
-  object ListBox1: TListBox
-    Left = 32
-    Top = 194
-    Width = 321
-    Height = 239
-    ItemHeight = 15
-    TabOrder = 6
-  end
-  object Button2: TButton
-    Left = 287
-    Top = 27
-    Width = 128
-    Height = 21
-    Caption = 'Ajouter dans la liste'
-    TabOrder = 5
-    OnClick = Button1Click
-  end
-  object EdtPoste: TEdit
-    Left = 120
-    Top = 58
+  object TPoste: TEdit
+    Left = 76
+    Top = 37
     Width = 121
     Height = 23
     TabOrder = 2
-    Text = 'Edit1'
+    Text = 'TCompany'
   end
-  object DTEnvoi: TDateTimePicker
-    Left = 120
-    Top = 87
+  object DTDate: TDateTimePicker
+    Left = 76
+    Top = 63
     Width = 186
     Height = 23
-    Date = 46382.000000000000000000
-    Time = 0.199405567131179900
+    Date = 46383.00000000000000000
+    Time = 0.58734483796433780
     TabOrder = 3
   end
-  object cbStatus: TComboBox
-    Left = 120
-    Top = 116
-    Width = 145
-    Height = 23
+  object Button1: TButton
+    Left = 320
+    Top = 2
+    Width = 75
+    Height = 25
+    Caption = 'Ajouter'
     TabOrder = 4
+    OnClick = Button1Click
+  end
+  object Button2: TButton
+    Left = 320
+    Top = 31
+    Width = 75
+    Height = 25
+    Caption = 'Supprimer'
+    TabOrder = 5
+    OnClick = Button2Click
+  end
+  object cbStatus: TComboBox
+    Left = 76
+    Top = 92
+    Width = 186
+    Height = 23
+    TabOrder = 6
     Text = 'cbStatus'
     Items.Strings = (
-      #224' d'#233'cider'
-      'Envoy'#233
-      'Refus'#233
-      'Accept'#233)
+      'Envoy'#233'e'
+      'Reffus'#233'e'
+      'Relanc'#233'e')
   end
-  object SgPostes: TStringGrid
-    Left = 359
-    Top = 194
-    Width = 498
-    Height = 239
-    FixedCols = 4
-    TabOrder = 7
+  object FDConnection1: TFDConnection
+    Params.Strings = (
+      'DriverID=SQLite'
+      'Database=c:\Temp\candidatures.db'
+      'LockingMode=Normal')
+    Left = 376
+    Top = 64
+  end
+  object FDQuery1: TFDQuery
+    Connection = FDConnection1
+    Left = 456
+    Top = 64
+  end
+  object FDPhysSQLiteDriverLink1: TFDPhysSQLiteDriverLink
+    Left = 448
+    Top = 8
   end
 end

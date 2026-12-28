@@ -2,7 +2,7 @@ program SuiviCandidatures;
 
 uses
   Vcl.Forms,
-  SuiviCandisatures in 'SuiviCandisatures.pas' {Form1};
+  Candidatures in '..\Embarcadero\Studio\Projects\Candidatures.pas' {Form1};
 
 {$R *.res}
 

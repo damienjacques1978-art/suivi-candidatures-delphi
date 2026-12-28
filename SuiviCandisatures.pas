@@ -4,30 +4,36 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ComCtrls, Vcl.Grids;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ComCtrls, Vcl.Grids,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.Phys.SQLite, FireDAC.Phys.SQLiteDef,
+  FireDAC.Stan.ExprFuncs, FireDAC.VCLUI.Wait, FireDAC.Stan.Param, FireDAC.DatS,
+  FireDAC.DApt.Intf, FireDAC.DApt, FireDAC.Phys.SQLiteWrapper.Stat, Data.DB,
+  FireDAC.Comp.DataSet, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
-    Label1: TLabel;
-    Button1: TButton;
-    EdtCompagnie: TEdit;
-    ListBox1: TListBox;
-    Button2: TButton;
-    EdtPoste: TEdit;
-    Label2: TLabel;
-    DTEnvoi: TDateTimePicker;
-    Label3: TLabel;
-    Label4: TLabel;
-    cbStatus: TComboBox;
-    Label5: TLabel;
     SgPostes: TStringGrid;
+    TCompany: TEdit;
+    TPoste: TEdit;
+    DTDate: TDateTimePicker;
+    Label1: TLabel;
+    Label2: TLabel;
+    Label3: TLabel;
+    Button1: TButton;
+    Button2: TButton;
+    cbStatus: TComboBox;
+    Label4: TLabel;
+    FDConnection1: TFDConnection;
+    FDQuery1: TFDQuery;
+    FDPhysSQLiteDriverLink1: TFDPhysSQLiteDriverLink;
     procedure Button1Click(Sender: TObject);
-    procedure BtnSupprimerClick(Sender: TObject);
-    procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure FormShow(Sender: TObject);
-    procedure RemplirGrille();
+    procedure Button2Click(Sender: TObject);
   private
-    { Private declarations }
+    procedure SauvegarderStringGrid(Grid:TStringGrid;const NomFichier : string);
+    procedure ChargerStringGrid(Grid: TStringGrid; const NomFichier: string);
   public
     { Public declarations }
   end;
@@ -39,76 +45,140 @@ implementation
 
 {$R *.dfm}
 
-procedure TForm1.BtnSupprimerClick(Sender: TObject);
-begin
-  ListBox1.Items.Delete(ListBox1.ItemIndex);
-end;
-
 procedure TForm1.Button1Click(Sender: TObject);
+var
+  MaxLg : Integer;
 begin
-  if Trim(edtCompagnie.Text) <> '' then
-  begin
-    ListBox1.Items.Add(edtCompagnie.Text + ';' + edtPoste.Text + ';' + FormatDateTime('dd/mm/yyyy', dtEnvoi.Date)+ ';'+ cbStatus.Text);
-    edtCompagnie.Clear;
-    edtPoste.Clear;
-    cbStatus.Clear;
-    edtCompagnie.SetFocus;
-  end;
-  RemplirGrille;
+  Maxlg := SGPostes.RowCount;
+  SGPostes.RowCount := maxLg+1;
+  SGPostes.Cells[0,MaxLg] := TCompany.text;
+  SGPostes.Cells[1,MaxLg] := TPoste.text;
+  SGPostes.Cells[2,MaxLg] := DateToStr(DTDate.Date);
+  SGPostes.Cells[3,MaxLg] := cbStatus.Text;
+  SauvegarderStringGrid(SGPostes,'c:\Temp\Valeurs.csv');
 end;
 
-procedure TForm1.RemplirGrille;
+procedure TForm1.SauvegarderStringGrid(Grid: TStringGrid; const NomFichier: string);
 var
- i : Integer;
- Morceaux : TStringList;
+  Lignes, Colonnes: TStringList;
+  i, j: Integer;
 begin
-    SgPostes.ColWidths[0] := 180;  // Entreprise
-    SgPostes.ColWidths[1] := 260;  // Poste
-    SgPostes.ColWidths[2] := 100;  // Date d'envoi
-    SgPostes.ColWidths[3] := 110;
-    SgPostes.Cells[0, 0] := 'Entreprise';
-    SgPostes.Cells[1, 0] := 'Poste';
-    SgPostes.Cells[2, 0] := 'Date d''envoi';
-    SgPostes.Cells[3, 0] := 'Statut';
-     Morceaux := TStringList.Create;
+  Lignes := TStringList.Create;
+  Colonnes := TStringList.Create;
   try
-    Morceaux.Delimiter := ';';
-    Morceaux.StrictDelimiter := True;
-    for I := 0 to ListBox1.Items.Count - 1 do
-    begin
-      Morceaux.DelimitedText := ListBox1.Items[I];
-      if Morceaux.Count >= 4 then
+    // Définit le séparateur (point-virgule recommandé pour Excel en français)
+    try
+      if not FDConnection1.Connected then
+        FDConnection1.Connected := True;
+      FDConnection1.StartTransaction;
+
+      FDQuery1.SQL.Text := 'INSERT INTO candidatures (entreprise,poste, date_envoi, statut) VALUES (:p1, :p2, :p3, :p4)';
+      FDQuery1.ParamByName('p1').DataType := ftString;
+      FDQuery1.ParamByName('p2').DataType := ftString;
+      FDQuery1.ParamByName('p3').DataType := ftString;
+      FDQuery1.ParamByName('p4').DataType := ftString;
+      FDQuery1.Prepare;
+      for i := 0 to Grid.RowCount - 1 do
       begin
-        SgPostes.Cells[0, I + 1] := Morceaux[0];
-        SgPostes.Cells[1, I + 1] := Morceaux[1];
-        SgPostes.Cells[2, I + 1] := Morceaux[2];
-        SgPostes.Cells[3, I + 1] := Morceaux[3];
+        FDQuery1.ParamByName('p1').AsString := Grid.Cells[0, i];
+        FDQuery1.ParamByName('p2').AsString := Grid.Cells[1, i];
+        FDQuery1.ParamByName('p3').AsString := Grid.Cells[2, i];
+        FDQuery1.ParamByName('p3').AsString := Grid.Cells[4, i];
+        FDQuery1.ExecSQL;
+      end;
+      FDConnection1.Commit;
+    except
+      on E:Exception do
+      begin
+        FDConnection1.Rollback;
+        ShowMessage('Erreur lors de la sauvegarde : ' + E.Message);
       end;
     end;
+    Colonnes.Delimiter := ';';
+    Colonnes.StrictDelimiter := True; // Évite de couper sur les espaces
+
+    for i := 0 to Grid.RowCount - 1 do
+    begin
+      Colonnes.Clear;
+      for j := 0 to Grid.ColCount - 1 do
+        Colonnes.Add(Grid.Cells[j, i]);
+
+      Lignes.Add(Colonnes.DelimitedText);
+    end;
+
+    // Sauvegarde en UTF-8 pour conserver les accents
+    Lignes.SaveToFile(NomFichier, TEncoding.UTF8);
   finally
-    Morceaux.Free;
+    Colonnes.Free;
+    Lignes.Free;
   end;
 
+end;
+procedure TForm1.Button2Click(Sender: TObject);
+var
+ LigneSelectionnee,i : Integer;
+begin
+  LigneSelectionnee := sgPostes.Row;
+  for i := LigneSelectionnee to sgPostes.RowCount - 2 do
+    sgPostes.Rows[i].Assign(sgPostes.Rows[i + 1]);
 
+  // Réduit le nombre total de lignes (ou vide la dernière s'il n'en reste qu'une)
+  if sgPostes.RowCount > sgPostes.FixedRows + 1 then
+    sgPostes.RowCount := sgPostes.RowCount - 1
+  else
+    sgPostes.Rows[LigneSelectionnee].Clear;
+  sgPostes.RowCount := sgPostes.RowCount - 1;
+  SauvegarderStringGrid(SGPostes,'c:\Temp\Valeurs.csv');
 end;
 
-
-procedure TForm1.FormClose(Sender: TObject; var Action: TCloseAction);
+procedure TForm1.ChargerStringGrid(Grid: TStringGrid; const NomFichier: string);
+var
+  Lignes, Colonnes: TStringList;
+  i, j: Integer;
 begin
- ListBox1.Items.SaveToFile(ExtractFilePath(Application.ExeName) + 'candidatures.txt');
+
+
+  if not FileExists(NomFichier) then Exit;
+  Lignes := TStringList.Create;
+  Colonnes := TStringList.Create;
+  try
+    Colonnes.Delimiter := ';';
+    Colonnes.StrictDelimiter := True;
+
+    Lignes.LoadFromFile(NomFichier, TEncoding.UTF8);
+    Grid.RowCount := Lignes.Count;
+
+    for i := 0 to Lignes.Count - 1 do
+    begin
+      Colonnes.DelimitedText := Lignes[i];
+      if Colonnes.Count > Grid.ColCount then
+        Grid.ColCount := Colonnes.Count;
+
+      for j := 0 to Colonnes.Count - 1 do
+        Grid.Cells[j, i] := Colonnes[j];
+    end;
+  finally
+    Colonnes.Free;
+    Lignes.Free;
+  end;
 end;
 
 procedure TForm1.FormShow(Sender: TObject);
 begin
-
-  ListBox1.Items.clear;
-  edtCompagnie.Clear;
-  edtPoste.Clear;
-  cbStatus.Clear;
-  edtCompagnie.SetFocus;
-  if fileExists(ExtractFilePath(Application.ExeName) + 'candidatures.txt') then
-    ListBox1.Items.LoadFromFile(ExtractFilePath(Application.ExeName) + 'candidatures.txt') ;
-  RemplirGrille();
+  FDConnection1.Connected := True;
+  FDConnection1.ExecSQL(
+  'CREATE TABLE IF NOT EXISTS candidatures (' +
+  'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
+  'entreprise TEXT, poste TEXT, date_envoi TEXT, statut TEXT)');
+  ChargerStringGrid(SGPostes,'c:\Temp\Valeurs.csv');
+  SGPostes.ColWidths[0] := 300;  // Entreprise
+  SGPostes.ColWidths[1] := 320;  // Poste
+  SGPostes.ColWidths[2] := 90;   // Date
+  SGPostes.ColWidths[3] := 130; SGPostes.ColWidths[0] := 220;  // Entreprise
+  TCompany.Text := '';
+  TPoste.Text := '';
+  DTDate.Date := now();
+  cbStatus.SelText := '';
 end;
 
 end.
