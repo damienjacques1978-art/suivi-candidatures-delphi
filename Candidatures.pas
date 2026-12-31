@@ -32,8 +32,8 @@ type
     procedure FormShow(Sender: TObject);
     procedure Button2Click(Sender: TObject);
   private
-    procedure SauvegarderStringGrid(Grid:TStringGrid;const NomFichier : string);
-    procedure ChargerStringGrid(Grid: TStringGrid; const NomFichier: string);
+    procedure SauvegarderStringGrid(Grid:TStringGrid);
+    procedure ChargerStringGrid(Grid: TStringGrid);
   public
     { Public declarations }
   end;
@@ -51,14 +51,21 @@ var
 begin
   Maxlg := SGPostes.RowCount;
   SGPostes.RowCount := maxLg+1;
-  SGPostes.Cells[0,MaxLg] := TCompany.text;
-  SGPostes.Cells[1,MaxLg] := TPoste.text;
-  SGPostes.Cells[2,MaxLg] := DateToStr(DTDate.Date);
-  SGPostes.Cells[3,MaxLg] := cbStatus.Text;
-  SauvegarderStringGrid(SGPostes,'c:\Temp\Valeurs.csv');
+  FDQuery1.SQL.Text := 'INSERT INTO candidatures (entreprise,poste, date_envoi, statut) VALUES (:p1, :p2, :p3, :p4)';
+  FDQuery1.ParamByName('p1').DataType := ftString;
+  FDQuery1.ParamByName('p1').DataType := ftString;
+  FDQuery1.ParamByName('p2').DataType := ftString;
+  FDQuery1.ParamByName('p3').DataType := ftString;
+  FDQuery1.ParamByName('p4').DataType := ftString;
+  FDQuery1.ParamByName('p1').AsString := TCompany.text;
+  FDQuery1.ParamByName('p2').AsString := TPoste.text;
+  FDQuery1.ParamByName('p3').AsString := DateToStr(DTDate.Date);
+  FDQuery1.ParamByName('p4').AsString := cbStatus.Text;
+  FDQuery1.ExecSQL;
+  ChargerStringGrid(SGPostes);
 end;
 
-procedure TForm1.SauvegarderStringGrid(Grid: TStringGrid; const NomFichier: string);
+procedure TForm1.SauvegarderStringGrid(Grid: TStringGrid);
 var
   Lignes, Colonnes: TStringList;
   i, j: Integer;
@@ -66,7 +73,6 @@ begin
   Lignes := TStringList.Create;
   Colonnes := TStringList.Create;
   try
-    // Définit le séparateur (point-virgule recommandé pour Excel en français)
     try
       if not FDConnection1.Connected then
         FDConnection1.Connected := True;
@@ -78,12 +84,12 @@ begin
       FDQuery1.ParamByName('p3').DataType := ftString;
       FDQuery1.ParamByName('p4').DataType := ftString;
       FDQuery1.Prepare;
-      for i := 0 to Grid.RowCount - 1 do
+      for i := 1 to Grid.RowCount - 1 do
       begin
         FDQuery1.ParamByName('p1').AsString := Grid.Cells[0, i];
         FDQuery1.ParamByName('p2').AsString := Grid.Cells[1, i];
         FDQuery1.ParamByName('p3').AsString := Grid.Cells[2, i];
-        FDQuery1.ParamByName('p3').AsString := Grid.Cells[4, i];
+        FDQuery1.ParamByName('p4').AsString := Grid.Cells[4, i];
         FDQuery1.ExecSQL;
       end;
       FDConnection1.Commit;
@@ -94,59 +100,42 @@ begin
         ShowMessage('Erreur lors de la sauvegarde : ' + E.Message);
       end;
     end;
-    Colonnes.Delimiter := ';';
-    Colonnes.StrictDelimiter := True; // Évite de couper sur les espaces
-
-    for i := 0 to Grid.RowCount - 1 do
-    begin
-      Colonnes.Clear;
-      for j := 0 to Grid.ColCount - 1 do
-        Colonnes.Add(Grid.Cells[j, i]);
-
-      Lignes.Add(Colonnes.DelimitedText);
-    end;
-
-    // Sauvegarde en UTF-8 pour conserver les accents
-    Lignes.SaveToFile(NomFichier, TEncoding.UTF8);
   finally
     Colonnes.Free;
     Lignes.Free;
   end;
 
 end;
+
 procedure TForm1.Button2Click(Sender: TObject);
 var
  LigneSelectionnee,i : Integer;
 begin
   LigneSelectionnee := sgPostes.Row;
-  for i := LigneSelectionnee to sgPostes.RowCount - 2 do
-    sgPostes.Rows[i].Assign(sgPostes.Rows[i + 1]);
-
-  // Réduit le nombre total de lignes (ou vide la dernière s'il n'en reste qu'une)
-  if sgPostes.RowCount > sgPostes.FixedRows + 1 then
-    sgPostes.RowCount := sgPostes.RowCount - 1
-  else
-    sgPostes.Rows[LigneSelectionnee].Clear;
-  sgPostes.RowCount := sgPostes.RowCount - 1;
-  SauvegarderStringGrid(SGPostes,'c:\Temp\Valeurs.csv');
+  FDQuery1.SQL.Text := 'delete from candidatures where entreprise = :p1 and poste = :p2';
+  FDQuery1.ParamByName('p1').DataType := ftString;
+  FDQuery1.ParamByName('p2').DataType := ftString;
+  FDQuery1.ParamByName('p1').AsString := sgPostes.Cells[0, LigneSelectionnee];
+  FDQuery1.ParamByName('p2').AsString := sgPostes.Cells[1, LigneSelectionnee];
+  FDQuery1.ExecSQL;
+  ChargerStringGrid(SGPostes);
 end;
 
-procedure TForm1.ChargerStringGrid(Grid: TStringGrid; const NomFichier: string);
+procedure TForm1.ChargerStringGrid(Grid: TStringGrid);
 var
   Lignes, Colonnes: TStringList;
   i, j: Integer;
 begin
 
-
-  if not FileExists(NomFichier) then Exit;
   Lignes := TStringList.Create;
   Colonnes := TStringList.Create;
   try
     Colonnes.Delimiter := ';';
     Colonnes.StrictDelimiter := True;
+    FDQuery1.close;
     FDQuery1.SQL.Text := 'SELECT * FROM CANDIDATURES';
     FDQuery1.Open;
-    i:=0;
+    i:=1;
    while not FDQuery1.EOF do
     begin
       Grid.rowcount := Grid.rowCount + 1;
@@ -159,8 +148,7 @@ begin
     end;
 
   finally
-    Colonnes.Free;
-    Lignes.Free;
+   FDQuery1.close;
   end;
 end;
 
@@ -171,7 +159,11 @@ begin
   'CREATE TABLE IF NOT EXISTS candidatures (' +
   'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
   'entreprise TEXT, poste TEXT, date_envoi TEXT, statut TEXT)');
-  ChargerStringGrid(SGPostes,'c:\Temp\Valeurs.csv');
+  ChargerStringGrid(SGPostes);
+  SGPostes.cells[0,0] := 'Entreprise';
+  SGPOstes.cells[1,0] := 'Poste';
+  SGPOstes.cells[2,0] := 'Date';
+  SGPostes.Cells[3,0] := 'Statut';
   SGPostes.ColWidths[0] := 300;  // Entreprise
   SGPostes.ColWidths[1] := 320;  // Poste
   SGPostes.ColWidths[2] := 90;   // Date

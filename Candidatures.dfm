@@ -49,10 +49,8 @@ object Form1: TForm1
     ColCount = 4
     FixedCols = 0
     RowCount = 6
-    FixedRows = 0
     Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRangeSelect, goRowSizing, goColSizing, goColMoving, goEditing, goRowSelect, goFixedRowDefAlign]
     TabOrder = 0
-    ExplicitLeft = 8
   end
   object TCompany: TEdit
     Left = 76
@@ -75,8 +73,8 @@ object Form1: TForm1
     Top = 63
     Width = 186
     Height = 23
-    Date = 46383.000000000000000000
-    Time = 0.587344837964337800
+    Date = 46383.00000000000000000
+    Time = 0.58734483796433780
     TabOrder = 3
   end
   object Button1: TButton
@@ -90,7 +88,7 @@ object Form1: TForm1
   end
   object Button2: TButton
     Left = 320
-    Top = 31
+    Top = 33
     Width = 75
     Height = 25
     Caption = 'Supprimer'
